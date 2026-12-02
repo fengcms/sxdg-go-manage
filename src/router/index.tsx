@@ -17,6 +17,7 @@ const Qualifications = lazy(() => import("../pages/Qualifications"));
 const FormDesigner = lazy(() => import("../pages/FormDesigner"));
 const Content = lazy(() => import("../pages/Content"));
 const Trade = lazy(() => import("../pages/Trade"));
+const Attendance = lazy(() => import("../pages/Attendance"));
 const Customer = lazy(() => import("../pages/Customer"));
 const System = lazy(() => import("../pages/System"));
 const Login = lazy(() => import("../pages/Login"));
@@ -38,43 +39,47 @@ function Placeholder() {
     </section>
   );
 }
-const router = createBrowserRouter([
-  { path: "/login", element: <Login /> },
-  {
-    element: <Guard />,
-    children: [
-      {
-        element: <Layout />,
-        children: [
-          { index: true, element: <Navigate to="/dashboard/overview" replace /> },
-          {
-            path: "/403",
-            element: (
-              <div className="state">
-                <h1>403 · 无访问权限</h1>
-                <p>请使用具备对应权限的账号。</p>
-              </div>
-            ),
-          },
-          { path: "/dashboard/:kind", element: <Dashboard /> },
-          { path: "/users/qualifications", element: <Qualifications /> },
-          { path: "/users", element: <Users /> },
-          { path: "/users/:id", element: <Users /> },
-          { path: "/content/form-templates/:id", element: <FormDesigner /> },
-          { path: "/content/:kind", element: <Content /> },
-          ...["orders", "refunds", "services", "requirements"].flatMap((kind) => [
-            { path: `/${kind}`, element: <Trade /> },
-            { path: `/${kind}/:id`, element: <Trade /> },
-          ]),
-          { path: "/cs/agents", element: <Customer /> },
-          { path: "/cs/sessions", element: <Customer /> },
-          { path: "/system/:kind", element: <System /> },
-          { path: "*", element: <Placeholder /> },
-        ],
-      },
-    ],
-  },
-], { basename: "/admin" });
+const router = createBrowserRouter(
+  [
+    { path: "/login", element: <Login /> },
+    {
+      element: <Guard />,
+      children: [
+        {
+          element: <Layout />,
+          children: [
+            { index: true, element: <Navigate to="/dashboard/overview" replace /> },
+            {
+              path: "/403",
+              element: (
+                <div className="state">
+                  <h1>403 · 无访问权限</h1>
+                  <p>请使用具备对应权限的账号。</p>
+                </div>
+              ),
+            },
+            { path: "/dashboard/:kind", element: <Dashboard /> },
+            { path: "/users/qualifications", element: <Qualifications /> },
+            { path: "/users", element: <Users /> },
+            { path: "/users/:id", element: <Users /> },
+            { path: "/content/form-templates/:id", element: <FormDesigner /> },
+            { path: "/content/:kind", element: <Content /> },
+            { path: "/attendance", element: <Attendance /> },
+            ...["orders", "refunds", "services", "requirements"].flatMap((kind) => [
+              { path: `/${kind}`, element: <Trade /> },
+              { path: `/${kind}/:id`, element: <Trade /> },
+            ]),
+            { path: "/cs/agents", element: <Customer /> },
+            { path: "/cs/sessions", element: <Customer /> },
+            { path: "/system/:kind", element: <System /> },
+            { path: "*", element: <Placeholder /> },
+          ],
+        },
+      ],
+    },
+  ],
+  { basename: "/admin" },
+);
 export function Router() {
   return (
     <Suspense fallback={<div className="state">正在载入工作台…</div>}>
