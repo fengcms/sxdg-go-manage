@@ -42,6 +42,12 @@ export const navigation: NavItem[] = [
     group: "交易管理",
     roles: ["finance", "customer_service"],
   },
+  {
+    path: "/rework-reviews",
+    title: "补做审核",
+    group: "交易管理",
+    roles: ["finance", "customer_service"],
+  },
   { path: "/cs/agents", title: "客服配置", group: "客服中心", roles: [] },
   { path: "/cs/sessions", title: "接待工作台", group: "客服中心", roles: ["customer_service"] },
   ...["configs", "credit-rules", "fee-config", "audit-logs"].map((v, i) => ({
