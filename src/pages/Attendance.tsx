@@ -10,6 +10,7 @@ interface Review {
   orderId: number;
   orderSlotId: number;
   caseType: string;
+  kind?: "SETTLEMENT" | "CANCEL_BENCH";
   version: number;
   reason: string;
   ownerId?: number;
@@ -24,13 +25,18 @@ interface Evidence {
   createdAt: string;
 }
 
-export default function Attendance() {
+export default function Attendance({ appeals = false }: { appeals?: boolean }) {
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<number>();
   const [action, setAction] = useState<ActionSpec | null>(null);
-  const queue = useList<Review>("cancel-reviews", { page, page_size: 20, attendance: true });
+  const resource = appeals ? "provider-appeals" : "cancel-reviews";
+  const queue = useList<Review>(resource, {
+    page,
+    page_size: 20,
+    attendance: appeals ? undefined : true,
+  });
   const evidence = useList<Evidence>(
-    `cancel-reviews/${selected}/evidence`,
+    `${resource}/${selected}/evidence`,
     { page_size: 100 },
     !!selected,
   );
@@ -67,7 +73,7 @@ export default function Attendance() {
   }
   return (
     <section>
-      <h1>出勤核查</h1>
+      <h1>{appeals ? "服务者申述" : "出勤核查"}</h1>
       <Button onClick={() => queue.refetch()}>刷新</Button>
       {queue.isPending && <p>正在加载案件</p>}
       {queue.isError && <p role="alert">案件加载失败</p>}
@@ -75,14 +81,21 @@ export default function Attendance() {
       {queue.data?.items.map((row) => (
         <Card key={row.id}>
           <h2>
-            {row.caseType === "NO_SHOW_REVIEW" ? "未到岗核查" : "逾期漏卡核查"} #{row.id}
+            {appeals
+              ? row.kind === "SETTLEMENT"
+                ? "结算申述"
+                : "取消班次申述"
+              : row.caseType === "NO_SHOW_REVIEW"
+                ? "未到岗核查"
+                : "逾期漏卡核查"}{" "}
+            #{row.id}
           </h2>
           <p>
             订单 #{row.orderId} · 班次 #{row.orderSlotId}
           </p>
           <p>{row.reason}</p>
           <p>
-            {row.ownerId ? `负责人 #${row.ownerId}` : "待领取"} ·{" "}
+            {!appeals && (row.ownerId ? `负责人 #${row.ownerId} · ` : "待领取 · ")}
             {row.seniorReview ? "高级人工核查" : "平台核查"}
           </p>
           <p>补证截止 {dateText(row.evidenceDeadline)}</p>
@@ -93,7 +106,7 @@ export default function Attendance() {
             >
               查看补证
             </Button>
-            {!row.ownerId && (
+            {!appeals && !row.ownerId && (
               <Button
                 onClick={() =>
                   setAction({
@@ -110,18 +123,42 @@ export default function Attendance() {
                 领取案件
               </Button>
             )}
-            {row.ownerId && canDecide && Date.now() >= Date.parse(row.evidenceDeadline) && (
-              <>
-                <Button onClick={() => decide(row, true)}>
-                  {row.caseType === "NO_SHOW_REVIEW" ? "确认未到岗" : "认定有效工时"}
-                </Button>
-                {row.caseType === "NO_SHOW_REVIEW" && (
-                  <Button variant="ghost" onClick={() => decide(row, false)}>
-                    驳回申请
-                  </Button>
-                )}
-              </>
+            {appeals && canDecide && Date.now() >= Date.parse(row.evidenceDeadline) && (
+              <Button
+                variant="ghost"
+                onClick={() =>
+                  setAction({
+                    title: "驳回申述",
+                    method: "POST",
+                    path: adminPath(`provider-appeals/${row.id}/reject`),
+                    body: { version: row.version },
+                    fields: [
+                      { key: "reason", label: "裁定依据", type: "textarea", required: true },
+                    ],
+                    after: () => {
+                      void queue.refetch();
+                    },
+                  })
+                }
+              >
+                驳回申述
+              </Button>
             )}
+            {!appeals &&
+              row.ownerId &&
+              canDecide &&
+              Date.now() >= Date.parse(row.evidenceDeadline) && (
+                <>
+                  <Button onClick={() => decide(row, true)}>
+                    {row.caseType === "NO_SHOW_REVIEW" ? "确认未到岗" : "认定有效工时"}
+                  </Button>
+                  {row.caseType === "NO_SHOW_REVIEW" && (
+                    <Button variant="ghost" onClick={() => decide(row, false)}>
+                      驳回申请
+                    </Button>
+                  )}
+                </>
+              )}
           </div>
           {selected === row.id && (
             <div>

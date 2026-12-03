@@ -64,7 +64,8 @@ const router = createBrowserRouter(
             { path: "/users/:id", element: <Users /> },
             { path: "/content/form-templates/:id", element: <FormDesigner /> },
             { path: "/content/:kind", element: <Content /> },
-            { path: "/attendance", element: <Attendance /> },
+            { path: "/attendance", element: <Attendance key="attendance" /> },
+            { path: "/provider-appeals", element: <Attendance key="appeals" appeals /> },
             ...["orders", "refunds", "services", "requirements"].flatMap((kind) => [
               { path: `/${kind}`, element: <Trade /> },
               { path: `/${kind}/:id`, element: <Trade /> },
