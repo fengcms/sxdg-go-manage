@@ -9,6 +9,13 @@ import type { ReconciliationCase } from "./ReconciliationCases";
 
 export const reconciliationActionLabels: Record<string, string> = {
   created: "客服登记",
+  alternative_handoff: "原路受限，财务承接",
+  alternative_proposed: "财务核实替代收款渠道",
+  alternative_authorized: "另一人独立授权替代渠道",
+  alternative_rejected: "替代渠道退回，保留历史",
+  alternative_receipt_submitted: "实际转账凭证待核验",
+  alternative_receipt_rejected: "实际凭证退回，继续核查",
+
   assess_responsibility: "财务核定责任",
   propose_payment: "财务提出独立补差决定",
   payment_review_ready: "独立复核通过，等待实际执行",

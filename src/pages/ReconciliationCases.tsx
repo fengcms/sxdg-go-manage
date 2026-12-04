@@ -1,3 +1,4 @@
+import { ReconciliationAlternative } from "./ReconciliationAlternative";
 import { useState } from "react";
 import {
   ReconciliationFundingActions,
@@ -238,6 +239,13 @@ export default function ReconciliationCases() {
                 payment={detail.data.payment}
                 onAction={setAction}
               />
+              {detail.data.payment && (
+                <ReconciliationAlternative
+                  row={detail.data.case}
+                  payment={detail.data.payment}
+                  onAction={setAction}
+                />
+              )}
               <ReconciliationHandlingActions
                 row={detail.data.case}
                 onAction={setAction}
