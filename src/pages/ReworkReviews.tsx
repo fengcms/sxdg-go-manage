@@ -167,7 +167,7 @@ export default function ReworkReviews() {
       {queue.isPending && <p>正在加载案件</p>}
       {queue.isError && <p role="alert">案件加载失败</p>}
       {queue.data?.total === 0 && <p>暂无待审核补做案件</p>}
-      {queue.data?.items.map((row) => (
+      {queue.data?.items?.map((row) => (
         <Card key={row.id}>
           <h2>补做案件 #{row.id}</h2>
           <p>
