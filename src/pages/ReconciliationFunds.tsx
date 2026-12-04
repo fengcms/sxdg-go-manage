@@ -75,6 +75,12 @@ export default function ReconciliationFunds() {
                 <Details
                   fields={[
                     ["实际来源标识", current.reference],
+                    [
+                      "原路退款商户关联",
+                      current.originalRefundScope
+                        ? "已核实本环境商户资金"
+                        : "未核实，不能直接用于原路补差",
+                    ],
                     ["累计授权预算", money(current.budgetCents / 100)],
                     ["已核准实际入账", money(current.creditedCents / 100)],
                     ["账内可用纠错额度", money(current.availableCents / 100)],

@@ -13,6 +13,8 @@ export const reconciliationActionLabels: Record<string, string> = {
   propose_payment: "财务提出独立补差决定",
   payment_review_ready: "独立复核通过，等待实际执行",
   payment_succeeded: "独立补差实际入账",
+  payment_channel_manual: "原路补差待财务核查，保留资金占用",
+  payment_refund_receipt: "原路退款成功回执已核验",
   payment_failed: "补差实际执行未完成",
   payment_retry: "财务恢复原补差任务",
   payment_senior_review: "执行前新增累计风险，重新高级复核",

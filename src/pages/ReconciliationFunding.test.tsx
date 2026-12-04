@@ -73,6 +73,7 @@ it("登记预算不提交初始余额，预算和单笔金额按整数分处理"
     reference: "real-ref",
     budgetCents: 100000,
     caseLimitCents: 50001,
+    useOriginalRefundMerchant: false,
     reason: "已核验",
   });
   expect(action.validate?.({ ...values, caseLimit: "1000.01" }).caseLimit).toBeTruthy();
@@ -181,7 +182,7 @@ it("责任或材料失效、来源无额度时隐藏正额决定，预留只显�
     />,
   );
   expect(screen.queryByRole("button")).toBeNull();
-  expect(screen.getByText(/已预留额度，尚未出款/)).toBeTruthy();
+  expect(screen.getByText(/资金仍占用，以实际回执为准/)).toBeTruthy();
 });
 
 it("补差独立复核使用固定任务和案件版本，大额与提出人门禁一致", () => {
@@ -291,4 +292,40 @@ it("实际到账必须有完成回执，不以已批准或缺时间的成功字�
   expect(correctionPaymentStatus({ ...payment, status: "ready" })).toBe(
     "独立复核已通过，等待实际执行",
   );
+});
+
+it("商户来源必须明确选择，未核实来源不自动声明可用于原路补差", () => {
+  const action = fundRegistrationAction();
+  const values = {
+    name: "真实来源",
+    reference: "real",
+    budget: "1000",
+    caseLimit: "100",
+    reason: "已核实",
+  };
+  expect(action.build?.(values).useOriginalRefundMerchant).toBe(false);
+  expect(
+    action.build?.({ ...values, originalRefundMerchant: "true" }).useOriginalRefundMerchant,
+  ).toBe(true);
+});
+
+it("雇主渠道未核实显示财务原因并保留占用，不将请求状态写成到账", () => {
+  render(
+    <ReconciliationFundingActions
+      row={{ ...row, beneficiaryRole: "employer", status: "manual" }}
+      fund={fund}
+      payment={{
+        id: 3,
+        amountCents: 2000,
+        status: "manual",
+        seniorReview: false,
+        failureCount: 0,
+        lastError: "原交易剩余可退额度不足",
+      }}
+      onAction={vi.fn()}
+    />,
+  );
+  expect(screen.getByText(/原交易剩余可退额度不足/)).toBeTruthy();
+  expect(screen.getByText(/资金仍占用，以实际回执为准/)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "恢复原补差任务" })).toBeNull();
 });

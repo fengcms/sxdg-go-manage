@@ -10,6 +10,7 @@ export interface ReconciliationFund {
   id: number;
   name: string;
   reference: string;
+  originalRefundScope?: string;
   budgetCents: number;
   caseLimitCents: number;
   creditedCents: number;
@@ -64,6 +65,16 @@ export function fundRegistrationAction(): ActionSpec {
       { key: "reference", label: "实际账户标识（按财务已核验资料填写）", required: true },
       { key: "budget", label: "累计核准入账预算（元）", required: true },
       { key: "caseLimit", label: "单笔补差授权上限（元）", required: true },
+      {
+        key: "originalRefundMerchant",
+        label: "实际来源是否对应本环境已配置的退款商户资金",
+        type: "select",
+        default: "false",
+        options: [
+          { value: "false", label: "尚未核实或其他来源" },
+          { value: "true", label: "已核实对应当前退款商户资金" },
+        ],
+      },
       { key: "reason", label: "来源与预算核验依据", type: "textarea", required: true },
     ],
     validate: (values) => {
@@ -77,6 +88,7 @@ export function fundRegistrationAction(): ActionSpec {
       reference: values.reference,
       budgetCents: cents(values.budget),
       caseLimitCents: cents(values.caseLimit),
+      useOriginalRefundMerchant: values.originalRefundMerchant === "true",
       reason: values.reason,
     }),
   };
@@ -273,6 +285,7 @@ export interface CorrectionPaymentSummary {
   executionChannel?: string;
   attemptCount?: number;
   failureCount?: number;
+  lastError?: string;
   completedAt?: string;
 }
 export function canReviewCorrectionPayment(
@@ -366,7 +379,9 @@ export function ReconciliationFundingActions({
         <p>
           补差任务 #{payment.id} · ¥{new Decimal(payment.amountCents).div(100).toFixed(2)} ·{" "}
           {correctionPaymentStatus(payment)}
-          {!["succeeded", "needs_review"].includes(payment.status) && "，已预留额度，尚未出款"}
+          {!["succeeded", "needs_review"].includes(payment.status) &&
+            "，资金仍占用，以实际回执为准"}
+          {payment.lastError && <> · {payment.lastError}</>}
           {payment.status === "succeeded" && payment.completedAt && (
             <> · 实际完成时间 {dateText(payment.completedAt)}</>
           )}
@@ -382,7 +397,6 @@ export function ReconciliationFundingActions({
         </p>
       )}
       {finance &&
-        row.beneficiaryRole === "provider" &&
         row.status === "manual" &&
         payment?.status === "manual" &&
         (payment.failureCount || 0) >= 3 && (
