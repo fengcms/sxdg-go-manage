@@ -109,3 +109,31 @@ it("客服、补证未结束及资金待核对均无法提出赔付", () => {
   view.rerender(<AppealPaymentActions row={row} onAction={() => {}} onRefresh={() => {}} />);
   expect(screen.queryByRole("button")).toBeNull();
 });
+
+it("人工重试沿用原资金任务及来源版本，资金待核对时隐藏重试", () => {
+  const onAction = vi.fn();
+  const payment = {
+    id: 21,
+    status: "manual" as const,
+    amountCents: 805,
+    proposedBy: 12,
+    seniorReview: false,
+    attemptCount: 3,
+  };
+  const view = render(
+    <AppealPaymentActions row={{ ...row, payment }} onAction={onAction} onRefresh={() => {}} />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "重试原赔付任务" }));
+  const spec = onAction.mock.calls[0][0] as ActionSpec;
+  expect(spec.path).toBe("provider-appeals/9/compensation/21/retry");
+  expect(spec.body).toEqual({ version: 3 });
+  expect(spec.fields?.map((field) => field.key)).toEqual(["reason"]);
+  view.rerender(
+    <AppealPaymentActions
+      row={{ ...row, payment, fundsNeedReview: true }}
+      onAction={onAction}
+      onRefresh={() => {}}
+    />,
+  );
+  expect(screen.queryByRole("button", { name: "重试原赔付任务" })).toBeNull();
+});

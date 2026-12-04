@@ -18,6 +18,9 @@ export interface AppealPaymentCase {
     amountCents: number;
     proposedBy: number;
     seniorReview: boolean;
+    failureCount?: number;
+    attemptCount?: number;
+    completedAt?: string;
   };
 }
 
@@ -56,6 +59,25 @@ export function AppealPaymentActions({
                 ? "赔付转人工处理"
                 : "赔付已入账"}
         </p>
+        {payment.status === "manual" && finance && !row.fundsNeedReview && (
+          <Button
+            onClick={() =>
+              onAction({
+                title: "重试原赔付任务",
+                path: adminPath(`provider-appeals/${row.id}/compensation/${payment.id}/retry`),
+                method: "POST",
+                body: { version: row.version },
+                description: `同一赔付任务已尝试 ${payment.attemptCount ?? payment.failureCount ?? 3} 次，请先核对失败原因及原授权。`,
+                fields: [
+                  { key: "reason", label: "人工重试依据", type: "textarea", required: true },
+                ],
+                after: onRefresh,
+              })
+            }
+          >
+            重试原赔付任务
+          </Button>
+        )}
         {payment.status === "pending_review" &&
           canReview &&
           [true, false].map((approve) => (
