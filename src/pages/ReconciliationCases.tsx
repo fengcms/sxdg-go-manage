@@ -1,4 +1,10 @@
 import { useState } from "react";
+import {
+  ReconciliationCalendar,
+  ReconciliationHandlingActions,
+  ReconciliationMaterialList,
+  reconciliationActionLabels,
+} from "./ReconciliationHandling";
 import { Link, useParams } from "react-router-dom";
 import { adminPath, useDetail } from "../api/admin";
 import { ResourceList } from "../components/data/ResourceList";
@@ -21,6 +27,14 @@ export interface ReconciliationCase {
   status: string;
   version: number;
   createdAt: string;
+  respondedAt?: string;
+  materialsCompletedAt?: string;
+  materialVersion?: number;
+  completedMaterialVersion?: number;
+  materialsReady?: boolean;
+  responseOverdue?: boolean;
+  responseWasLate?: boolean;
+  resolutionOverdue?: boolean;
   calendarPending: boolean;
   responseDueAt?: string;
   resolutionDueAt?: string;
@@ -119,6 +133,40 @@ export function ReconciliationReadout({ row }: { row: ReconciliationCase }) {
           ],
         ]}
       />
+      <Details
+        fields={[
+          [
+            "首次响应",
+            row.respondedAt
+              ? dateText(row.respondedAt)
+              : row.responseOverdue
+                ? "待响应（已逾期）"
+                : "待响应",
+          ],
+          [
+            "响应是否逾期",
+            row.respondedAt ? (row.responseWasLate ? "首次响应已逾期" : "未逾期") : "尚未响应",
+          ],
+          [
+            "材料核验",
+            row.materialsReady
+              ? `当前材料已核验（版本 ${row.completedMaterialVersion}）`
+              : `当前材料待核验（版本 ${row.materialVersion || 0}）`,
+          ],
+          [
+            "首次材料齐全",
+            row.materialsCompletedAt ? dateText(row.materialsCompletedAt) : "待确认",
+          ],
+          [
+            "核对时限状态",
+            row.resolutionDueAt
+              ? row.resolutionOverdue
+                ? "已超过当前核对承诺"
+                : "按已确认时限办理"
+              : "待材料齐全及日历核验",
+          ],
+        ]}
+      />
       <h3>建案时原账快照</h3>
       <Details
         fields={Object.entries(row.originalSnapshot).map(([key, value]) => [
@@ -155,7 +203,14 @@ export default function ReconciliationCases() {
   const [action, setAction] = useState<ActionSpec | null>(null);
   const detail = useDetail<{
     case: ReconciliationCase;
-    events: { id: number; action: string; note: string; created_at: string }[];
+    events: {
+      id: number;
+      action: string;
+      note: string;
+      created_at: string;
+      details?: { previousResolutionDueAt?: string; resolutionDueAt?: string };
+    }[];
+    materials: { id: number; note: string; imageUrls: string[]; createdAt: string }[];
   }>(`reconciliation-cases/${id}`, !!id);
   if (id)
     return (
@@ -166,16 +221,30 @@ export default function ReconciliationCases() {
           {detail.data && (
             <>
               <ReconciliationReadout row={detail.data.case} />
+              <ReconciliationHandlingActions
+                row={detail.data.case}
+                onAction={setAction}
+                onRefresh={() => void detail.refetch()}
+              />
+              <ReconciliationMaterialList materials={detail.data.materials || []} />
               <h3>办理记录</h3>
               {detail.data.events.map((event) => (
                 <p key={event.id}>
                   {dateText(event.created_at)} ·{" "}
-                  {event.action === "created" ? "客服登记" : event.action} · {event.note}
+                  {reconciliationActionLabels[event.action] || event.action} · {event.note}
+                  {event.details?.previousResolutionDueAt && (
+                    <>
+                      {" "}
+                      · 原截止 {dateText(event.details.previousResolutionDueAt)} → 新截止{" "}
+                      {dateText(event.details.resolutionDueAt)}
+                    </>
+                  )}
                 </p>
               ))}
             </>
           )}
         </State>
+        {action && <ActionDialog spec={action} onClose={() => setAction(null)} />}
       </Card>
     );
   return (
@@ -184,6 +253,7 @@ export default function ReconciliationCases() {
         kind="reconciliation-cases"
         title="独立纠错案"
         description="已出款订单的资金差错核对"
+        extra={<ReconciliationCalendar onAction={setAction} />}
         actions={
           (role === "customer_service" || role === "super_admin") && (
             <Button onClick={() => setAction(reconciliationIntakeAction())}>登记独立纠错案</Button>

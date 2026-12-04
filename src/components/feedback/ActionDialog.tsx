@@ -27,6 +27,7 @@ export interface FieldSpec {
     | "multi";
   options?: { value: string; label: string }[];
   description?: string;
+  uploadBiz?: string;
   default?: string;
   required?: boolean;
 }
@@ -252,7 +253,7 @@ function ActionInput({
         id={`action-${f.key}`}
         value={current}
         onChange={update}
-        biz={f.key === "iconUrl" ? "category" : "banner"}
+        biz={f.uploadBiz ?? (f.key === "iconUrl" ? "category" : "banner")}
       />
     );
   if (f.type === "multi")
