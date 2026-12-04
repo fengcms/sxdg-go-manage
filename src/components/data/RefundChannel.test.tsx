@@ -45,3 +45,23 @@ it("历史号与当前号分开且未知通道保留", () => {
   expect(screen.getByText("FUTURE")).toBeTruthy();
   expect(screen.getByText(/请在微信商户平台处理异常/)).toBeTruthy();
 });
+
+it("本地标记完成但缺回执时提示核对，补齐后显示渠道完成时间", () => {
+  const row = {
+    id: 41,
+    sourceType: 0,
+    status: 4,
+    createdAt: "",
+    refundNo: "RF-41",
+    finalAmount: "10.00",
+    channelStatus: "SUCCESS",
+  };
+  const page = render(<RefundChannel row={row} />);
+  expect(screen.getByText("回执待核对")).toBeTruthy();
+  expect(screen.getByText(/已标记完成.*主动对账/)).toBeTruthy();
+  expect(screen.queryByText("退款成功")).toBeNull();
+  page.rerender(<RefundChannel row={{ ...row, completedAt: "2026-12-04T10:30:00+08:00" }} />);
+  expect(screen.queryByText("回执待核对")).toBeNull();
+  expect(screen.getByText("退款成功")).toBeTruthy();
+  expect(screen.getByText("退款完成时间")).toBeTruthy();
+});

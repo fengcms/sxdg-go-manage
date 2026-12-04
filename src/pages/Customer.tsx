@@ -46,6 +46,18 @@ interface Message {
   cardPayload: unknown;
   createdAt: string;
 }
+function supportOrderID(message: Message) {
+  const payload = message.cardPayload;
+  if (
+    message.type !== "order_info" ||
+    payload == null ||
+    typeof payload !== "object" ||
+    !("orderId" in payload)
+  )
+    return undefined;
+  const id = payload.orderId;
+  return typeof id === "number" && Number.isSafeInteger(id) && id > 0 ? id : undefined;
+}
 type Me =
   | { agent: null }
   | { agentId: number; displayName: string; isOnline: boolean; isActive: boolean };
@@ -342,19 +354,26 @@ function Messages({ id }: { id: number }) {
         retry={() => void data.refetch()}
       >
         <div className="message-scroll">
-          {data.data?.items.map((m) => (
-            <article className="chat-message" key={m.id}>
-              <p className="hint">
-                {m.senderId ? `用户 #${m.senderId}` : "系统"} · {dateText(m.createdAt)}
-              </p>
-              {m.type === "image" && m.content?.startsWith("/uploads/") ? (
-                <img className="upload-preview" src={m.content} alt="消息图片" />
-              ) : (
-                <p>{m.content}</p>
-              )}
-              {m.cardPayload != null && <pre>{JSON.stringify(m.cardPayload, null, 2)}</pre>}
-            </article>
-          ))}
+          {data.data?.items.map((m) => {
+            const orderId = supportOrderID(m);
+            return (
+              <article className="chat-message" key={m.id}>
+                <p className="hint">
+                  {m.senderId ? `用户 #${m.senderId}` : "系统"} · {dateText(m.createdAt)}
+                </p>
+                {m.type === "image" && m.content?.startsWith("/uploads/") ? (
+                  <img className="upload-preview" src={m.content} alt="消息图片" />
+                ) : (
+                  <p>{m.content}</p>
+                )}
+                {orderId ? (
+                  <Link to={`/orders/${orderId}`}>查看关联订单</Link>
+                ) : (
+                  m.cardPayload != null && <pre>{JSON.stringify(m.cardPayload, null, 2)}</pre>
+                )}
+              </article>
+            );
+          })}
         </div>
       </State>
       {data.data && (

@@ -1,5 +1,6 @@
 // 交易操作采用固定状态动作，金额用十进制进行边界比较。
 import Decimal from "decimal.js";
+import type { Trade } from "../types/trade";
 export const states: Record<string, Record<number, string>> = {
   orders: {
     0: "待支付",
@@ -40,6 +41,23 @@ export function validRefund(value: string, maximum: string) {
 // refundChannelActions 与服务端状态条件一致，不把查单当作退款重发。
 export function refundChannelActions(status: number, channel?: string | null) {
   return { reconcile: [1, 4, 6].includes(status), retry: status === 6 && channel === "CLOSED" };
+}
+
+// refundReceiptNeedsReview 区分本地完成标记与可核对的成功金额和时间。
+export function refundReceiptNeedsReview(
+  row: Pick<Trade, "status" | "channelStatus" | "completedAt" | "finalAmount">,
+) {
+  return (
+    row.status === 4 &&
+    (row.channelStatus !== "SUCCESS" ||
+      !Number.isFinite(Date.parse(row.completedAt || "")) ||
+      row.finalAmount == null ||
+      row.finalAmount === "")
+  );
+}
+
+export function refundStatusText(row: Trade) {
+  return refundReceiptNeedsReview(row) ? "回执待核对" : states.refunds[row.status] || "状态待核对";
 }
 // channelText 未知通道保留原值，空值不冒充处理中。
 export function channelText(channel?: string | null) {

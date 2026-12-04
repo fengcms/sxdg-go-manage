@@ -3,7 +3,13 @@ import { useState } from "react";
 import { adminPath } from "../../api/admin";
 import { actions, allowed } from "../../lib/permission";
 import { queryClient } from "../../lib/queryClient";
-import { channelText, refundChannelActions, refundReasonError, states } from "../../lib/trade";
+import {
+  channelText,
+  refundChannelActions,
+  refundReasonError,
+  refundReceiptNeedsReview,
+  refundStatusText,
+} from "../../lib/trade";
 import { useAuth } from "../../store/auth";
 import type { Trade } from "../../types/trade";
 import { ActionDialog, type ActionSpec } from "../feedback/ActionDialog";
@@ -15,7 +21,7 @@ export function RefundChannelActions({ row }: { row: Trade }) {
   if (!allowed(role, actions.refund)) return null;
   const available = refundChannelActions(row.status, row.channelStatus);
   function open(retry: boolean) {
-    const before = `${states.refunds[row.status] || row.status} / ${channelText(row.channelStatus)}`;
+    const before = refundStatusText(row);
     setAction({
       title: retry ? "重试退款" : "主动对账",
       target: `退款 ${row.refundNo || row.id} · ${row.sourceType === 0 ? "订单" : "需求"} #${row.sourceId} · 最终金额 ${row.finalAmount ?? "未裁定"}`,
@@ -31,8 +37,12 @@ export function RefundChannelActions({ row }: { row: Trade }) {
       successMessage: retry ? "重试已受理，请查看通道处理结果" : "查询完成，请核对退款状态",
       onResult: (value) => {
         const result = value as Trade;
+        const status = refundStatusText(result);
+        const channel = refundReceiptNeedsReview(result)
+          ? ""
+          : ` · ${channelText(result.channelStatus)}`;
         setSummary(
-          `${retry ? "重试受理" : "对账完成"}：${before} → ${states.refunds[result.status] || result.status} / ${channelText(result.channelStatus)}；当前退款号 ${result.refundNo}`,
+          `${retry ? "重试受理" : "查单结果"} ${before} → ${status}${channel} · 退款号 ${result.refundNo}`,
         );
       },
       onFailure: async () => {

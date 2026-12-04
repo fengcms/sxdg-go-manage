@@ -12,7 +12,7 @@ import { State } from "../components/feedback/State";
 import { Button, Card } from "../components/ui";
 import { StatusTag } from "../components/ui/status";
 import { actions, allowed } from "../lib/permission";
-import { orderAction, states, validRefund } from "../lib/trade";
+import { orderAction, refundStatusText, states, validRefund } from "../lib/trade";
 import { dateText, money, text } from "../lib/utils";
 import { useAuth } from "../store/auth";
 import type { Trade as Row } from "../types/trade";
@@ -30,7 +30,8 @@ export default function Trade() {
   const role = useAuth((s) => s.user?.adminRole);
   const [action, setAction] = useState<ActionSpec | null>(null);
   const result = useDetail<Row>(`${kind}/${id}`, !!id);
-  const status = (r: Row) => states[kind][r.status] || `未知（${r.status}）`;
+  const status = (r: Row) =>
+    kind === "refunds" ? refundStatusText(r) : states[kind][r.status] || `未知（${r.status}）`;
   function buttons(r: Row) {
     if (kind === "orders") {
       const op = orderAction(r.status);

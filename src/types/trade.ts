@@ -18,6 +18,7 @@ export interface Trade {
   title?: string;
   orderNo?: string;
   refundNo?: string;
+  orderSlotId?: number;
   amount?: string;
   displayPrice?: string;
   serviceFee?: string;
@@ -45,6 +46,8 @@ export interface Trade {
   refundedAmount?: string;
   employer?: Summary;
   provider?: Summary;
+  partialCancellationStatus?: "processing" | "failed" | "needs_review";
+  reviewIssues?: { slotId?: number; issue: string }[];
   settlement?: {
     status: number;
     amount: string;
