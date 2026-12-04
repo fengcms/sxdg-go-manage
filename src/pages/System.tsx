@@ -178,7 +178,7 @@ function ConfigRules({ rules }: { rules: boolean }) {
             {
               key: "action",
               label: "操作",
-              render: (r) => (
+              render: (r) => r.configKey === "order_payment_timeout_hour" ? "固定规则" : (
                 <Button variant="ghost" disabled={!configs.data} onClick={() => editConfig(r)}>
                   编辑
                 </Button>

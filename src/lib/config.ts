@@ -33,7 +33,7 @@ export function creditValid(min: number, initial: number, max: number) {
 }
 export const configNotes: Record<string, string> = {
   gps_checkin_radius_m: "单位：米；后续打卡校验时读取，只影响后续打卡。",
-  order_payment_timeout_hour: "单位：小时；新订单创建时写入截止时间，不重算存量订单。",
+  order_payment_timeout_hour: "新直购最多等待24小时，临近开班时以开班时间截止。存量订单沿用原截止。",
   service_payment_timeout_hour: "单位：小时；新需求创建时写入截止时间，不重算存量需求。",
   auto_accept_hours: "单位：小时；订单进入待验收时写入，不重算存量订单。",
   refund_opponent_timeout_hours: "单位：小时；退款发起时写入，不重算存量退款。",
