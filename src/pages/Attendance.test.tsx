@@ -218,3 +218,22 @@ it.each([false, true])("时限异常案件保留证据入口并转入独立核�
     expect(card(3).queryByRole("button", { name: "重试原赔付任务" })).toBeNull();
   }
 });
+
+it("旧服务返回空补证时仍可查看独立时限核查", () => {
+  useList.mockImplementation((resource: string) => ({
+    data: resource.endsWith("/evidence")
+      ? { total: 0, items: null }
+      : {
+          total: 1,
+          items: [{ id: 1, orderId: 41, orderSlotId: 101, dataException: true }],
+        },
+  }));
+  render(
+    <MemoryRouter>
+      <Attendance />
+    </MemoryRouter>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "查看补证" }));
+  expect(screen.getByText("暂无补证")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "查看订单时限核查" })).toBeTruthy();
+});

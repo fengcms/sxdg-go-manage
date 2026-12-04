@@ -73,7 +73,7 @@ function ReviewEvidence({ resource, caseId }: { resource: string; caseId: number
       {evidence.isPending && <p>正在加载补证</p>}
       {evidence.isError && <p role="alert">补证加载失败</p>}
       {evidence.data?.total === 0 && <p>暂无补证</p>}
-      {evidence.data?.items.map((entry) => (
+      {evidence.data?.items?.map((entry) => (
         <div key={entry.id}>
           <p>
             用户 #{entry.submittedBy} · {dateText(entry.createdAt)}
@@ -172,7 +172,7 @@ export default function Attendance({ appeals = false }: { appeals?: boolean }) {
       {queue.isPending && <p>正在加载案件</p>}
       {queue.isError && <p role="alert">案件加载失败</p>}
       {queue.data?.total === 0 && <p>{closed ? "暂无已裁定案件" : "暂无待核查案件"}</p>}
-      {queue.data?.items.map((row) => (
+      {queue.data?.items?.map((row) => (
         <Card key={row.id}>
           <h2>
             {appeals
