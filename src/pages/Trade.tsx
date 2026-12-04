@@ -32,6 +32,29 @@ export default function Trade() {
   const result = useDetail<Row>(`${kind}/${id}`, !!id);
   const status = (r: Row) =>
     kind === "refunds" ? refundStatusText(r) : states[kind][r.status] || `未知（${r.status}）`;
+  function activateWeather(row: Row) {
+    setAction({
+      title: "启用极端天气保护",
+      target: row.orderNo,
+      method: "POST",
+      path: adminPath(`orders/${row.id}/weather-protection`),
+      fields: [
+        { key: "alertLevel", label: "已核实预警级别", type: "select", required: true, options: [
+          { value: "orange", label: "橙色" },
+          { value: "red", label: "红色" },
+        ] },
+        { key: "reference", label: "预警编号或来源", required: true },
+        { key: "expiresAt", label: "预警截止（北京时间）", type: "datetime-local", required: true },
+      ],
+      validate: (values): Record<string, string> =>
+        Date.parse(values.expiresAt + "+08:00") > Date.now() ? {} : { expiresAt: "请选择未来的截止时间" },
+      build: (values) => ({
+        alertLevel: values.alertLevel,
+        reference: values.reference,
+        expiresAt: new Date(values.expiresAt + "+08:00").toISOString(),
+      }),
+    });
+  }
   function buttons(r: Row) {
     if (kind === "orders") {
       const op = orderAction(r.status);
@@ -149,6 +172,10 @@ export default function Trade() {
             </div>
             <div className="actions">
               {result.data && buttons(result.data)}
+              {kind === "orders" && result.data?.status === 2 && result.data.sourceType === "service" &&
+                result.data.deliveryType !== "online" && allowed(role, actions.order) && (
+                  <Button onClick={() => result.data && activateWeather(result.data)}>启用天气保护</Button>
+                )}
               {kind === "refunds" && result.data && (
                 <RefundChannelActions key={result.data.id} row={result.data} />
               )}
