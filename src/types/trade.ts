@@ -19,6 +19,7 @@ export interface Trade {
   orderNo?: string;
   refundNo?: string;
   orderSlotId?: number;
+  weatherEligibleSlots?: { id: number; day: string; start: string; end: string }[];
   amount?: string;
   displayPrice?: string;
   serviceFee?: string;
