@@ -1,0 +1,111 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import type { ActionSpec } from "../components/feedback/ActionDialog";
+import { AppealPaymentActions, type AppealPaymentCase } from "./AppealPaymentActions";
+
+const { identity } = vi.hoisted(() => ({ identity: { id: 11, adminRole: "finance" } }));
+vi.mock("../store/auth", () => ({
+  useAuth: (select: (state: { user: typeof identity }) => unknown) => select({ user: identity }),
+}));
+vi.mock("../api/admin", () => ({ adminPath: (path: string) => path }));
+afterEach(() => {
+  cleanup();
+  identity.id = 11;
+  identity.adminRole = "finance";
+});
+
+const row: AppealPaymentCase = {
+  id: 9,
+  version: 3,
+  claimCents: 2000,
+  compensationLimitCents: 1500,
+  evidenceClosed: true,
+};
+
+it("财务提出具体金额，按整数分校验上限与精度", () => {
+  const onAction = vi.fn();
+  render(<AppealPaymentActions row={row} onAction={onAction} onRefresh={() => {}} />);
+  fireEvent.click(screen.getByRole("button", { name: "提出正额赔付决定" }));
+  const spec = onAction.mock.calls[0][0] as ActionSpec;
+  expect(spec.path).toBe("provider-appeals/9/compensation");
+  for (const amount of ["0", "15.01", "1.001", "-1", "abc"])
+    expect(spec.validate?.({ amount, reason: "依据" }).amount).toBeTruthy();
+  expect(spec.validate?.({ amount: "8.05", reason: "依据" })).toEqual({});
+  expect(spec.build?.({ amount: "8.05", reason: "依据" })).toEqual({
+    version: 3,
+    amountCents: 805,
+    reason: "依据",
+  });
+});
+
+it("发起人看待复核状态，其他财务可提交独立复核", () => {
+  const onAction = vi.fn();
+  const payment = {
+    id: 21,
+    status: "pending_review" as const,
+    amountCents: 805,
+    proposedBy: 11,
+    seniorReview: false,
+  };
+  const view = render(
+    <AppealPaymentActions row={{ ...row, payment }} onAction={onAction} onRefresh={() => {}} />,
+  );
+  expect(screen.getByText("等待另一名财务复核")).toBeTruthy();
+  expect(screen.queryByRole("button")).toBeNull();
+  identity.id = 12;
+  view.rerender(
+    <AppealPaymentActions row={{ ...row, payment }} onAction={onAction} onRefresh={() => {}} />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "复核通过赔付" }));
+  expect(onAction.mock.calls[0][0].body).toEqual({ version: 3, approve: true });
+});
+
+it("累计大额仅向高级复核人员提供操作，ready只显示待入账", () => {
+  const payment = {
+    id: 21,
+    status: "pending_review" as const,
+    amountCents: 50000,
+    proposedBy: 12,
+    seniorReview: true,
+  };
+  const view = render(
+    <AppealPaymentActions row={{ ...row, payment }} onAction={() => {}} onRefresh={() => {}} />,
+  );
+  expect(screen.queryByRole("button")).toBeNull();
+  identity.adminRole = "super_admin";
+  view.rerender(
+    <AppealPaymentActions row={{ ...row, payment }} onAction={() => {}} onRefresh={() => {}} />,
+  );
+  expect(screen.getByRole("button", { name: "复核通过赔付" })).toBeTruthy();
+  view.rerender(
+    <AppealPaymentActions
+      row={{ ...row, payment: { ...payment, status: "ready" } }}
+      onAction={() => {}}
+      onRefresh={() => {}}
+    />,
+  );
+  expect(screen.getByText("待赔付入账")).toBeTruthy();
+  expect(screen.queryByRole("button")).toBeNull();
+});
+
+it("客服、补证未结束及资金待核对均无法提出赔付", () => {
+  const view = render(
+    <AppealPaymentActions
+      row={{ ...row, evidenceClosed: false }}
+      onAction={() => {}}
+      onRefresh={() => {}}
+    />,
+  );
+  expect(screen.queryByRole("button")).toBeNull();
+  view.rerender(
+    <AppealPaymentActions
+      row={{ ...row, fundsNeedReview: true }}
+      onAction={() => {}}
+      onRefresh={() => {}}
+    />,
+  );
+  expect(screen.queryByRole("button")).toBeNull();
+  identity.adminRole = "customer_service";
+  view.rerender(<AppealPaymentActions row={row} onAction={() => {}} onRefresh={() => {}} />);
+  expect(screen.queryByRole("button")).toBeNull();
+});

@@ -7,7 +7,9 @@ import { Button, Card } from "../components/ui";
 import { dateText, money } from "../lib/utils";
 import { useAuth } from "../store/auth";
 
-interface Review {
+import { AppealPaymentActions, type AppealPaymentCase } from "./AppealPaymentActions";
+
+interface Review extends AppealPaymentCase {
   id: number;
   orderId: number;
   orderSlotId: number;
@@ -193,6 +195,7 @@ export default function Attendance({ appeals = false }: { appeals?: boolean }) {
           )}
           {appeals &&
             !closed &&
+            !row.payment &&
             (row.claimCents ?? 0) > 0 &&
             !row.fundsNeedReview &&
             (row.compensationLimitCents != null &&
@@ -206,7 +209,7 @@ export default function Attendance({ appeals = false }: { appeals?: boolean }) {
             ) : (
               <p>托管余款待核对。</p>
             ))}
-          {appeals && !closed && !row.fundsNeedReview && row.settlementPreview && (
+          {appeals && !closed && !row.payment && !row.fundsNeedReview && row.settlementPreview && (
             <div>
               <p>按赔付上限试算，供核对</p>
               <p>试算赔付 {money(row.settlementPreview.compensationCents / 100)}</p>
@@ -231,6 +234,15 @@ export default function Attendance({ appeals = false }: { appeals?: boolean }) {
               </p>
               <p>补证截止 {dateText(row.evidenceDeadline)}</p>
             </>
+          )}
+          {appeals && !closed && (
+            <AppealPaymentActions
+              row={row}
+              onAction={setAction}
+              onRefresh={() => {
+                void queue.refetch();
+              }}
+            />
           )}
           <div className="actions">
             <Button
@@ -259,6 +271,7 @@ export default function Attendance({ appeals = false }: { appeals?: boolean }) {
             )}
             {appeals &&
               !closed &&
+              !row.payment &&
               canDecide &&
               !row.fundsNeedReview &&
               (row.evidenceClosed ?? Date.now() >= Date.parse(row.evidenceDeadline)) && (
@@ -284,6 +297,7 @@ export default function Attendance({ appeals = false }: { appeals?: boolean }) {
               )}
             {appeals &&
               !closed &&
+              !row.payment &&
               canDecide &&
               !row.fundsNeedReview &&
               row.canSupportWithoutCompensation &&
