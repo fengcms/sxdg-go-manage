@@ -9,6 +9,10 @@ import type { ReconciliationCase } from "./ReconciliationCases";
 
 export const reconciliationActionLabels: Record<string, string> = {
   created: "客服登记",
+  assess_responsibility: "财务核定责任",
+  propose_payment: "财务提出独立补差决定",
+  payment_review_ready: "独立复核通过，等待实际执行",
+  payment_review_rejected: "补差决定已退回，原案继续核查",
   respond: "首次响应",
   add_material: "追加材料",
   complete_materials: "财务确认材料齐全",

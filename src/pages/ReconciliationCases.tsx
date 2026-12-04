@@ -1,5 +1,10 @@
 import { useState } from "react";
 import {
+  ReconciliationFundingActions,
+  type ReconciliationFundSummary,
+  type CorrectionPaymentSummary,
+} from "./ReconciliationFunding";
+import {
   ReconciliationCalendar,
   ReconciliationHandlingActions,
   ReconciliationMaterialList,
@@ -35,6 +40,10 @@ export interface ReconciliationCase {
   responseOverdue?: boolean;
   responseWasLate?: boolean;
   resolutionOverdue?: boolean;
+  responsibility?: string;
+  responsibilityFinding?: string;
+  responsibilityValid?: boolean;
+  fundId?: number;
   calendarPending: boolean;
   responseDueAt?: string;
   resolutionDueAt?: string;
@@ -203,6 +212,8 @@ export default function ReconciliationCases() {
   const [action, setAction] = useState<ActionSpec | null>(null);
   const detail = useDetail<{
     case: ReconciliationCase;
+    fund?: ReconciliationFundSummary;
+    payment?: CorrectionPaymentSummary;
     events: {
       id: number;
       action: string;
@@ -221,6 +232,12 @@ export default function ReconciliationCases() {
           {detail.data && (
             <>
               <ReconciliationReadout row={detail.data.case} />
+              <ReconciliationFundingActions
+                row={detail.data.case}
+                fund={detail.data.fund}
+                payment={detail.data.payment}
+                onAction={setAction}
+              />
               <ReconciliationHandlingActions
                 row={detail.data.case}
                 onAction={setAction}
