@@ -1,17 +1,4 @@
-import { ReconciliationAlternative } from "./ReconciliationAlternative";
-import { ReconciliationRecovery } from "./ReconciliationRecovery";
 import { useState } from "react";
-import {
-  ReconciliationFundingActions,
-  type ReconciliationFundSummary,
-  type CorrectionPaymentSummary,
-} from "./ReconciliationFunding";
-import {
-  ReconciliationCalendar,
-  ReconciliationHandlingActions,
-  ReconciliationMaterialList,
-  reconciliationActionLabels,
-} from "./ReconciliationHandling";
 import { Link, useParams } from "react-router-dom";
 import { adminPath, useDetail } from "../api/admin";
 import { ResourceList } from "../components/data/ResourceList";
@@ -21,6 +8,19 @@ import { State } from "../components/feedback/State";
 import { Button, Card } from "../components/ui";
 import { dateText } from "../lib/utils";
 import { useAuth } from "../store/auth";
+import { ReconciliationAlternative } from "./ReconciliationAlternative";
+import {
+  type CorrectionPaymentSummary,
+  ReconciliationFundingActions,
+  type ReconciliationFundSummary,
+} from "./ReconciliationFunding";
+import {
+  ReconciliationCalendar,
+  ReconciliationHandlingActions,
+  ReconciliationMaterialList,
+  reconciliationActionLabels,
+} from "./ReconciliationHandling";
+import { ReconciliationRecovery } from "./ReconciliationRecovery";
 
 export interface ReconciliationCase {
   id: number;
@@ -125,7 +125,12 @@ export function ReconciliationReadout({ row }: { row: ReconciliationCase }) {
       <Details
         fields={[
           ["案件编号", `#${row.id}`],
-          ["原订单", <Link to={`/orders/${row.orderId}`}>#{row.orderId}</Link>],
+          [
+            "原订单",
+            <Link key="order" to={`/orders/${row.orderId}`}>
+              #{row.orderId}
+            </Link>,
+          ],
           ["状态", statuses[row.status] || "状态待核对"],
           ["问题说明", row.reason],
           ["参与方", row.beneficiaryRole === "employer" ? "雇主" : "服务者"],
@@ -253,7 +258,11 @@ export default function ReconciliationCases() {
                 onRefresh={() => void detail.refetch()}
               />
               <ReconciliationMaterialList materials={detail.data.materials || []} />
-              <ReconciliationRecovery row={detail.data.case} payment={detail.data.payment} onAction={setAction} />
+              <ReconciliationRecovery
+                row={detail.data.case}
+                payment={detail.data.payment}
+                onAction={setAction}
+              />
               <h3>办理记录</h3>
               {detail.data.events.map((event) => (
                 <p key={event.id}>
