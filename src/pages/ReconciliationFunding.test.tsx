@@ -7,6 +7,8 @@ import {
   canReviewCorrectionPayment,
   correctionPaymentReviewAction,
   correctionPaymentAction,
+  correctionPaymentStatus,
+  correctionPaymentRetryAction,
   fundConfigAction,
   fundCreditAction,
   fundRegistrationAction,
@@ -229,4 +231,64 @@ it("普通决定由另一财务复核，通过后只显示待实际执行", () =
   expect(screen.queryByRole("button")).toBeNull();
   expect(screen.getByText(/独立复核已通过，等待实际执行/)).toBeTruthy();
   expect(screen.queryByText("实际补差已完成")).toBeNull();
+});
+
+it("钱包失败只恢复固定原任务，回执待核对或已到账不提供重试", () => {
+  const onAction = vi.fn();
+  const payment = {
+    id: 3,
+    amountCents: 2000,
+    status: "manual",
+    seniorReview: false,
+    proposedBy: 12,
+    attemptCount: 3,
+    failureCount: 3,
+    executionChannel: "unassigned",
+  };
+  const view = render(
+    <ReconciliationFundingActions
+      row={{ ...row, status: "manual" }}
+      fund={fund}
+      payment={payment}
+      onAction={onAction}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "恢复原补差任务" }));
+  const spec = onAction.mock.calls[0][0];
+  expect(spec.path).toBe("reconciliation-cases/7/payments/3/retry");
+  expect(spec.body).toEqual({ version: 4 });
+  expect(correctionPaymentRetryAction(row, payment).fields?.map((field) => field.key)).toEqual([
+    "reason",
+  ]);
+  view.rerender(
+    <ReconciliationFundingActions
+      row={{ ...row, status: "resolved" }}
+      fund={fund}
+      payment={{ ...payment, status: "needs_review" }}
+      onAction={onAction}
+    />,
+  );
+  expect(screen.queryByRole("button")).toBeNull();
+  expect(screen.getByText(/补差回执待核对/)).toBeTruthy();
+  identity.adminRole = "customer_service";
+  view.rerender(
+    <ReconciliationFundingActions
+      row={{ ...row, status: "manual" }}
+      fund={fund}
+      payment={payment}
+      onAction={onAction}
+    />,
+  );
+  expect(screen.queryByRole("button", { name: "恢复原补差任务" })).toBeNull();
+});
+
+it("实际到账必须有完成回执，不以已批准或缺时间的成功字段替代", () => {
+  const payment = { id: 3, amountCents: 2000, status: "succeeded", seniorReview: false };
+  expect(correctionPaymentStatus(payment)).toBe("完成回执待核对");
+  expect(correctionPaymentStatus({ ...payment, completedAt: "2026-12-04T12:00:00+08:00" })).toBe(
+    "实际补差已完成",
+  );
+  expect(correctionPaymentStatus({ ...payment, status: "ready" })).toBe(
+    "独立复核已通过，等待实际执行",
+  );
 });

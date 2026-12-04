@@ -2,6 +2,7 @@ import Decimal from "decimal.js";
 import { useDetail, adminPath } from "../api/admin";
 import type { ActionSpec } from "../components/feedback/ActionDialog";
 import { Button } from "../components/ui";
+import { dateText } from "../lib/utils";
 import { useAuth } from "../store/auth";
 import type { ReconciliationCase } from "./ReconciliationCases";
 
@@ -269,6 +270,10 @@ export interface CorrectionPaymentSummary {
   seniorReview: boolean;
   proposedBy?: number;
   fundLimitCents?: number;
+  executionChannel?: string;
+  attemptCount?: number;
+  failureCount?: number;
+  completedAt?: string;
 }
 export function canReviewCorrectionPayment(
   user: { id?: number; adminRole?: string | null } | undefined | null,
@@ -298,6 +303,28 @@ export function correctionPaymentReviewAction(
       { key: "reason", label: "独立复核说明（可向当事人展示）", type: "textarea", required: true },
     ],
     successMessage: approve ? "已通过独立复核，等待实际补差" : "已退回并释放原任务占用",
+  };
+}
+
+export function correctionPaymentStatus(payment: CorrectionPaymentSummary) {
+  if (payment.status === "succeeded")
+    return payment.completedAt ? "实际补差已完成" : "完成回执待核对";
+  if (payment.status === "needs_review") return "补差回执待核对，请财务核查";
+  if (payment.status === "ready") return "独立复核已通过，等待实际执行";
+  if (payment.status === "manual") return "补差实际入账未完成，已转人工核查";
+  return payment.seniorReview ? "等待高级独立复核" : "等待独立财务复核";
+}
+export function correctionPaymentRetryAction(
+  row: ReconciliationCase,
+  payment: CorrectionPaymentSummary,
+): ActionSpec {
+  return {
+    title: "恢复原补差任务",
+    path: adminPath(`reconciliation-cases/${row.id}/payments/${payment.id}/retry`),
+    method: "POST",
+    body: { version: row.version },
+    description: `原固定金额 ¥${new Decimal(payment.amountCents).div(100).toFixed(2)}，累计尝试 ${payment.attemptCount || 0} 次。核查失败原因后沿用原任务、原金额与原授权恢复。`,
+    fields: [{ key: "reason", label: "财务核查与恢复依据", type: "textarea", required: true }],
   };
 }
 
@@ -338,21 +365,34 @@ export function ReconciliationFundingActions({
       {payment && (
         <p>
           补差任务 #{payment.id} · ¥{new Decimal(payment.amountCents).div(100).toFixed(2)} ·{" "}
-          {payment.status === "ready"
-            ? "独立复核已通过，等待实际执行"
-            : payment.status === "manual"
-              ? "补差转人工核查"
-              : payment.status === "succeeded"
-                ? "实际补差已完成"
-                : payment.seniorReview
-                  ? "等待高级独立复核"
-                  : "等待独立财务复核"}
-          {payment.status !== "succeeded" && "，已预留额度，尚未出款"}
+          {correctionPaymentStatus(payment)}
+          {!["succeeded", "needs_review"].includes(payment.status) && "，已预留额度，尚未出款"}
+          {payment.status === "succeeded" && payment.completedAt && (
+            <> · 实际完成时间 {dateText(payment.completedAt)}</>
+          )}
+          {payment.status === "manual" && (
+            <>
+              {" "}
+              · 连续失败 {payment.failureCount || 0} 次，累计尝试 {payment.attemptCount || 0} 次
+            </>
+          )}
           {payment.fundLimitCents != null && (
             <> · 原单笔授权 ¥{new Decimal(payment.fundLimitCents).div(100).toFixed(2)}</>
           )}
         </p>
       )}
+      {finance &&
+        row.beneficiaryRole === "provider" &&
+        row.status === "manual" &&
+        payment?.status === "manual" &&
+        (payment.failureCount || 0) >= 3 && (
+          <Button
+            variant="outline"
+            onClick={() => onAction(correctionPaymentRetryAction(row, payment))}
+          >
+            恢复原补差任务
+          </Button>
+        )}
       {payment && canReviewCorrectionPayment(user, payment) && (
         <div className="actions">
           {[true, false].map((approve) => (
