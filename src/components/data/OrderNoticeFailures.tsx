@@ -16,6 +16,7 @@ interface NoticeFailure {
   state: "delivery_failed" | "retry_overdue" | "dispatch_unknown";
   orderId?: number;
   applicationId?: number;
+  requirementId?: number;
   reference: string;
   observedAt: string;
 }
@@ -26,6 +27,12 @@ const states = {
   retry_overdue: "短信补投超时",
   dispatch_unknown: "派发结果待核对",
 };
+
+function reference(row: NoticeFailure) {
+  if (row.reference) return row.reference;
+  if (row.requirementId) return `岗位 #${row.requirementId}`;
+  return row.applicationId ? `申请 #${row.applicationId}` : `派发 #${row.id}`;
+}
 
 export function OrderNoticeFailures() {
   const [expanded, setExpanded] = useState(false);
@@ -38,7 +45,7 @@ export function OrderNoticeFailures() {
   function review(row: NoticeFailure) {
     setAction({
       title: "登记通知核对结果",
-      target: row.reference || `派发 #${row.id}`,
+      target: reference(row),
       path: adminPath(`order-notice-failures/${row.id}/review`),
       method: "POST",
       body: { source: row.source, attempt: row.attempt },
@@ -88,15 +95,14 @@ export function OrderNoticeFailures() {
               columns={[
                 {
                   key: "source",
-                  label: "订单 / 申请",
+                  label: "订单 / 岗位 / 申请",
                   render: (row) =>
                     row.orderId ? (
                       <Link to={`/orders/${row.orderId}`}>
                         {row.reference || `订单 #${row.orderId}`}
                       </Link>
                     ) : (
-                      row.reference ||
-                      (row.applicationId ? `申请 #${row.applicationId}` : `派发 #${row.id}`)
+                      reference(row)
                     ),
                 },
                 { key: "event", label: "事件", render: (row) => row.event },
