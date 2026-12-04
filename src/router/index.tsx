@@ -17,6 +17,7 @@ const Qualifications = lazy(() => import("../pages/Qualifications"));
 const FormDesigner = lazy(() => import("../pages/FormDesigner"));
 const Content = lazy(() => import("../pages/Content"));
 const Trade = lazy(() => import("../pages/Trade"));
+const ReconciliationCases = lazy(() => import("../pages/ReconciliationCases"));
 const ReworkReviews = lazy(() => import("../pages/ReworkReviews"));
 const Attendance = lazy(() => import("../pages/Attendance"));
 const Customer = lazy(() => import("../pages/Customer"));
@@ -65,6 +66,8 @@ const router = createBrowserRouter(
             { path: "/users/:id", element: <Users /> },
             { path: "/content/form-templates/:id", element: <FormDesigner /> },
             { path: "/content/:kind", element: <Content /> },
+            { path: "/reconciliation-cases", element: <ReconciliationCases /> },
+            { path: "/reconciliation-cases/:id", element: <ReconciliationCases /> },
             { path: "/rework-reviews", element: <ReworkReviews /> },
             { path: "/attendance", element: <Attendance key="attendance" /> },
             { path: "/provider-appeals", element: <Attendance key="appeals" appeals /> },

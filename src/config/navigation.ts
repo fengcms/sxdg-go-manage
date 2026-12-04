@@ -43,6 +43,12 @@ export const navigation: NavItem[] = [
     roles: ["finance", "customer_service"],
   },
   {
+    path: "/reconciliation-cases",
+    title: "独立纠错案",
+    group: "交易管理",
+    roles: ["finance", "customer_service"],
+  },
+  {
     path: "/rework-reviews",
     title: "补做审核",
     group: "交易管理",
