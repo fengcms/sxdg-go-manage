@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { adminPath, useDetail } from "../api/admin";
+import { OrderNoticeFailures } from "../components/data/OrderNoticeFailures";
 import { RefundChannel } from "../components/data/RefundChannel";
 import { RefundChannelActions } from "../components/data/RefundChannelActions";
 import { ResourceList } from "../components/data/ResourceList";
@@ -257,6 +258,7 @@ export default function Trade() {
           key={kind}
           kind={kind}
           title={titles[kind]}
+          extra={kind === "orders" && allowed(role, actions.customer) ? <OrderNoticeFailures /> : undefined}
           description={
             kind === "refunds"
               ? "核对退款来源与申请金额，审慎处理平台裁定"
