@@ -26,15 +26,17 @@ export interface AppealPaymentCase {
 
 export function AppealPaymentActions({
   row,
+  readOnly,
   onAction,
   onRefresh,
 }: {
   row: AppealPaymentCase;
+  readOnly?: boolean;
   onAction: (action: ActionSpec) => void;
   onRefresh: () => void;
 }) {
   const user = useAuth((state) => state.user);
-  const finance = user?.adminRole === "finance" || user?.adminRole === "super_admin";
+  const finance = !readOnly && (user?.adminRole === "finance" || user?.adminRole === "super_admin");
   if (row.payment && row.payment.status !== "pending_decision") {
     const payment = row.payment;
     const canReview =
@@ -112,7 +114,8 @@ export function AppealPaymentActions({
   const decisionInfo = pendingDecision ? (
     <div>
       <p>双方已确认原申请金额，等待财务决定及高级复核。</p>
-      {user?.adminRole === "super_admin" &&
+      {!readOnly &&
+        user?.adminRole === "super_admin" &&
         !!user.id &&
         user.id !== pendingDecision.proposedBy &&
         !row.fundsNeedReview &&

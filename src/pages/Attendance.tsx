@@ -19,7 +19,8 @@ interface Review extends AppealPaymentCase {
   reason: string;
   ownerId?: number;
   seniorReview: boolean;
-  evidenceDeadline: string;
+  evidenceDeadline?: string;
+  dataException?: boolean;
   evidenceCount?: number;
   canSupportWithoutCompensation?: boolean;
   claimCents?: number | null;
@@ -50,6 +51,14 @@ interface Evidence {
   remark: string;
   imageUrls: string[];
   createdAt: string;
+}
+
+function evidenceWindowClosed(row: Review) {
+  return (
+    !row.dataException &&
+    (row.evidenceClosed ??
+      (!!row.evidenceDeadline && Date.now() >= Date.parse(row.evidenceDeadline)))
+  );
 }
 
 function ReviewEvidence({ resource, caseId }: { resource: string; caseId: number }) {
@@ -225,6 +234,11 @@ export default function Attendance({ appeals = false }: { appeals?: boolean }) {
               <p>裁定时间 {dateText(row.decidedAt)}</p>
               {row.finding && <p>裁定依据 {row.finding}</p>}
             </>
+          ) : row.dataException ? (
+            <>
+              <p>时限待人工核对，班次和资金保持冻结</p>
+              <Link to="/rework-reviews">查看订单时限核查</Link>
+            </>
           ) : (
             <>
               {appeals && row.fundsNeedReview && <p>班次资金待核对，当前不可裁定。</p>}
@@ -238,6 +252,7 @@ export default function Attendance({ appeals = false }: { appeals?: boolean }) {
           {appeals && !closed && (
             <AppealPaymentActions
               row={row}
+              readOnly={row.dataException}
               onAction={setAction}
               onRefresh={() => {
                 void queue.refetch();
@@ -252,7 +267,7 @@ export default function Attendance({ appeals = false }: { appeals?: boolean }) {
             >
               查看补证
             </Button>
-            {!appeals && !row.ownerId && (
+            {!appeals && !row.dataException && !row.ownerId && (
               <Button
                 onClick={() =>
                   setAction({
@@ -274,7 +289,7 @@ export default function Attendance({ appeals = false }: { appeals?: boolean }) {
               !row.payment &&
               canDecide &&
               !row.fundsNeedReview &&
-              (row.evidenceClosed ?? Date.now() >= Date.parse(row.evidenceDeadline)) && (
+              evidenceWindowClosed(row) && (
                 <Button
                   variant="ghost"
                   onClick={() =>
@@ -301,7 +316,7 @@ export default function Attendance({ appeals = false }: { appeals?: boolean }) {
               canDecide &&
               !row.fundsNeedReview &&
               row.canSupportWithoutCompensation &&
-              (row.evidenceClosed ?? Date.now() >= Date.parse(row.evidenceDeadline)) && (
+              evidenceWindowClosed(row) && (
                 <Button
                   onClick={() =>
                     setAction({
@@ -321,26 +336,23 @@ export default function Attendance({ appeals = false }: { appeals?: boolean }) {
                   支持申述并恢复履约
                 </Button>
               )}
-            {!appeals &&
-              row.ownerId &&
-              canDecide &&
-              Date.now() >= Date.parse(row.evidenceDeadline) && (
-                <>
-                  <Button onClick={() => decide(row, true)}>
-                    {row.caseType === "NO_SHOW_REVIEW" ? "确认未到岗" : "认定有效工时"}
-                  </Button>
-                  {row.caseType === "NO_SHOW_REVIEW" && (
-                    <>
-                      {!!row.evidenceCount && (
-                        <Button onClick={() => decide(row, false, true)}>核对补卡并认定工时</Button>
-                      )}
-                      <Button variant="ghost" onClick={() => decide(row, false)}>
-                        驳回申请
-                      </Button>
-                    </>
-                  )}
-                </>
-              )}
+            {!appeals && row.ownerId && canDecide && evidenceWindowClosed(row) && (
+              <>
+                <Button onClick={() => decide(row, true)}>
+                  {row.caseType === "NO_SHOW_REVIEW" ? "确认未到岗" : "认定有效工时"}
+                </Button>
+                {row.caseType === "NO_SHOW_REVIEW" && (
+                  <>
+                    {!!row.evidenceCount && (
+                      <Button onClick={() => decide(row, false, true)}>核对补卡并认定工时</Button>
+                    )}
+                    <Button variant="ghost" onClick={() => decide(row, false)}>
+                      驳回申请
+                    </Button>
+                  </>
+                )}
+              </>
+            )}
           </div>
           {selected === row.id && (
             <ReviewEvidence key={resource} caseId={row.id} resource={resource} />

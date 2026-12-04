@@ -159,3 +159,62 @@ it("可以查看首批之后的申述补证，切换案件时从第一页重新�
   expect(screen.getByText("另一个案件的补证")).toBeTruthy();
   expect(useList).toHaveBeenCalledWith("provider-appeals/2/evidence", { page: 1, page_size: 20 });
 });
+
+it.each([false, true])("时限异常案件保留证据入口并转入独立核查（申述：%s）", (appeals) => {
+  const common = {
+    orderId: 41,
+    orderSlotId: 101,
+    caseType: "NO_SHOW_REVIEW",
+    kind: "SETTLEMENT",
+    reason: "核对交付",
+    claimCents: 0,
+    canSupportWithoutCompensation: true,
+    evidenceClosed: true,
+    evidenceDeadline: "2026-11-01T09:00:00+08:00",
+  };
+  const items = [
+    { ...common, id: 1, ownerId: 18 },
+    {
+      ...common,
+      id: 2,
+      ownerId: 18,
+      dataException: true,
+      evidenceDeadline: "0001-01-01T00:00:00Z",
+      seniorReview: true,
+    },
+    {
+      ...common,
+      id: 3,
+      dataException: true,
+      evidenceDeadline: undefined,
+      payment: { id: 25, status: "manual", amountCents: 500, proposedBy: 12 },
+    },
+  ];
+  useList.mockReturnValue({ data: { items, total: items.length } });
+  render(
+    <MemoryRouter>
+      <Attendance appeals={appeals} />
+    </MemoryRouter>,
+  );
+  const label = appeals ? "结算申述" : "未到岗核查";
+  const card = (id: number) =>
+    within(screen.getByRole("heading", { name: `${label} #${id}` }).parentElement as HTMLElement);
+  const decision = appeals ? "驳回申述" : "确认未到岗";
+  expect(card(1).getByRole("button", { name: decision })).toBeTruthy();
+  for (const id of [2, 3]) {
+    const exception = card(id);
+    expect(exception.getByText("时限待人工核对，班次和资金保持冻结")).toBeTruthy();
+    expect(exception.getByRole("link", { name: "查看订单时限核查" }).getAttribute("href")).toBe(
+      "/rework-reviews",
+    );
+    expect(exception.getByRole("button", { name: "查看补证" })).toBeTruthy();
+    expect(exception.queryByText(/补证截止|高级人工核查/)).toBeNull();
+    expect(exception.queryByRole("button", { name: decision })).toBeNull();
+    expect(exception.queryByRole("button", { name: "领取案件" })).toBeNull();
+    expect(exception.queryByRole("button", { name: "支持申述并恢复履约" })).toBeNull();
+  }
+  if (appeals) {
+    expect(card(3).getByText("赔付任务 #25 · ¥5.00")).toBeTruthy();
+    expect(card(3).queryByRole("button", { name: "重试原赔付任务" })).toBeNull();
+  }
+});
