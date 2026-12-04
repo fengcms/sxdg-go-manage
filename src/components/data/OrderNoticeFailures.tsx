@@ -9,11 +9,11 @@ import { DataTable, Pagination } from "./DataTable";
 
 interface NoticeFailure {
   id: number;
-  source: "dispatch" | "inbox";
+  source: "dispatch" | "inbox" | "preflight";
   attempt: number;
   channel: "wechat" | "sms" | "station";
   event: string;
-  state: "delivery_failed" | "retry_overdue" | "dispatch_unknown";
+  state: "delivery_failed" | "retry_overdue" | "dispatch_unknown" | "preflight_failed";
   orderId?: number;
   applicationId?: number;
   requirementId?: number;
@@ -26,6 +26,7 @@ const states = {
   delivery_failed: "触达失败",
   retry_overdue: "短信补投超时",
   dispatch_unknown: "派发结果待核对",
+  preflight_failed: "发送准备失败",
 };
 
 function reference(row: NoticeFailure) {
