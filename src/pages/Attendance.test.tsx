@@ -73,6 +73,13 @@ it("区分金额快照和无赔付资格，按服务端补证状态显示裁定�
       slotEscrowCents: 500,
       orderEscrowCents: 2500,
       compensationLimitCents: 500,
+      settlementPreview: {
+        compensationCents: 500,
+        settlementGrossCents: 5000,
+        feeCents: 300,
+        providerNetCents: 4700,
+        unservedRefundCents: 0,
+      },
       evidenceClosed: true,
     },
     { ...common, id: 2, claimCents: null, evidenceClosed: true },
@@ -87,6 +94,9 @@ it("区分金额快照和无赔付资格，按服务端补证状态显示裁定�
   expect(
     screen.getByText("托管核对上限 ¥5.00 · 班次未占用托管 ¥5.00 · 整单未占用托管 ¥25.00"),
   ).toBeTruthy();
+  expect(screen.getByText("服务者预计结算 ¥47.00")).toBeTruthy();
+  expect(screen.getByText("服务费 ¥3.00")).toBeTruthy();
+  expect(screen.getByText("未服务预计退款 ¥0.00")).toBeTruthy();
   expect(screen.getByText("托管余款待核对。")).toBeTruthy();
   expect(screen.getByText("存量案件，缺少申请金额快照")).toBeTruthy();
   expect(screen.getAllByText("无赔付申请")).toHaveLength(3);

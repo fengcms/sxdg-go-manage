@@ -24,6 +24,13 @@ interface Review {
   slotEscrowCents?: number | null;
   orderEscrowCents?: number | null;
   compensationLimitCents?: number | null;
+  settlementPreview?: {
+    compensationCents: number;
+    settlementGrossCents: number;
+    feeCents: number;
+    providerNetCents: number;
+    unservedRefundCents: number;
+  };
   evidenceClosed?: boolean;
   fundsNeedReview?: boolean;
   decision?: "support_without_compensation" | "support" | "reject";
@@ -199,6 +206,16 @@ export default function Attendance({ appeals = false }: { appeals?: boolean }) {
             ) : (
               <p>托管余款待核对。</p>
             ))}
+          {appeals && !closed && !row.fundsNeedReview && row.settlementPreview && (
+            <div>
+              <p>按赔付上限试算，供核对</p>
+              <p>试算赔付 {money(row.settlementPreview.compensationCents / 100)}</p>
+              <p>班次结算金额 {money(row.settlementPreview.settlementGrossCents / 100)}</p>
+              <p>服务费 {money(row.settlementPreview.feeCents / 100)}</p>
+              <p>服务者预计结算 {money(row.settlementPreview.providerNetCents / 100)}</p>
+              <p>未服务预计退款 {money(row.settlementPreview.unservedRefundCents / 100)}</p>
+            </div>
+          )}
           {closed ? (
             <>
               {row.decision && <p>{appealDecisionLabels[row.decision]}</p>}
