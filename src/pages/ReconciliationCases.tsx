@@ -1,4 +1,5 @@
 import { ReconciliationAlternative } from "./ReconciliationAlternative";
+import { ReconciliationRecovery } from "./ReconciliationRecovery";
 import { useState } from "react";
 import {
   ReconciliationFundingActions,
@@ -252,6 +253,7 @@ export default function ReconciliationCases() {
                 onRefresh={() => void detail.refetch()}
               />
               <ReconciliationMaterialList materials={detail.data.materials || []} />
+              <ReconciliationRecovery row={detail.data.case} payment={detail.data.payment} onAction={setAction} />
               <h3>办理记录</h3>
               {detail.data.events.map((event) => (
                 <p key={event.id}>
