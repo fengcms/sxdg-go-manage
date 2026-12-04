@@ -14,7 +14,7 @@ export interface AppealPaymentCase {
   evidenceClosed?: boolean;
   payment?: {
     id: number;
-    status: "pending_review" | "ready" | "manual" | "succeeded";
+    status: "pending_decision" | "pending_review" | "ready" | "manual" | "succeeded";
     amountCents: number;
     proposedBy: number;
     seniorReview: boolean;
@@ -35,7 +35,7 @@ export function AppealPaymentActions({
 }) {
   const user = useAuth((state) => state.user);
   const finance = user?.adminRole === "finance" || user?.adminRole === "super_admin";
-  if (row.payment) {
+  if (row.payment && row.payment.status !== "pending_decision") {
     const payment = row.payment;
     const canReview =
       finance &&
@@ -101,6 +101,10 @@ export function AppealPaymentActions({
       </div>
     );
   }
+  const decisionInfo =
+    row.payment?.status === "pending_decision" ? (
+      <p>双方已确认原申请金额，等待财务决定及高级复核。</p>
+    ) : null;
   const limit = row.compensationLimitCents;
   if (
     !finance ||
@@ -108,40 +112,43 @@ export function AppealPaymentActions({
     !row.evidenceClosed ||
     !(row.claimCents && limit && limit > 0)
   )
-    return null;
+    return decisionInfo;
   return (
-    <Button
-      onClick={() =>
-        onAction({
-          title: "提出正额赔付决定",
-          description: `本案核对上限 ${money(limit / 100)}，提交后由另一名财务复核。`,
-          path: adminPath(`provider-appeals/${row.id}/compensation`),
-          method: "POST",
-          fields: [
-            {
-              key: "amount",
-              label: "赔付金额（元）",
-              default: new Decimal(limit).div(100).toFixed(2),
-              required: true,
-            },
-            { key: "reason", label: "裁定依据", type: "textarea", required: true },
-          ],
-          validate: (values): Record<string, string> =>
-            /^\d+(\.\d{1,2})?$/.test(values.amount) &&
-            new Decimal(values.amount).gt(0) &&
-            new Decimal(values.amount).mul(100).lte(limit)
-              ? {}
-              : { amount: "请输入上限内的正额金额，最多两位小数" },
-          build: (values) => ({
-            version: row.version,
-            amountCents: new Decimal(values.amount).mul(100).toNumber(),
-            reason: values.reason,
-          }),
-          after: onRefresh,
-        })
-      }
-    >
-      提出正额赔付决定
-    </Button>
+    <>
+      {decisionInfo}
+      <Button
+        onClick={() =>
+          onAction({
+            title: "提出正额赔付决定",
+            description: `本案核对上限 ${money(limit / 100)}，提交后由另一名财务复核。`,
+            path: adminPath(`provider-appeals/${row.id}/compensation`),
+            method: "POST",
+            fields: [
+              {
+                key: "amount",
+                label: "赔付金额（元）",
+                default: new Decimal(limit).div(100).toFixed(2),
+                required: true,
+              },
+              { key: "reason", label: "裁定依据", type: "textarea", required: true },
+            ],
+            validate: (values): Record<string, string> =>
+              /^\d+(\.\d{1,2})?$/.test(values.amount) &&
+              new Decimal(values.amount).gt(0) &&
+              new Decimal(values.amount).mul(100).lte(limit)
+                ? {}
+                : { amount: "请输入上限内的正额金额，最多两位小数" },
+            build: (values) => ({
+              version: row.version,
+              amountCents: new Decimal(values.amount).mul(100).toNumber(),
+              reason: values.reason,
+            }),
+            after: onRefresh,
+          })
+        }
+      >
+        提出正额赔付决定
+      </Button>
+    </>
   );
 }

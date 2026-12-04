@@ -232,7 +232,7 @@ export default function Attendance({ appeals = false }: { appeals?: boolean }) {
                 {!appeals && (row.ownerId ? `负责人 #${row.ownerId} · ` : "待领取 · ")}
                 {row.seniorReview ? "高级人工核查" : "平台核查"}
               </p>
-              <p>补证截止 {dateText(row.evidenceDeadline)}</p>
+              {row.evidenceDeadline && <p>补证截止 {dateText(row.evidenceDeadline)}</p>}
             </>
           )}
           {appeals && !closed && (

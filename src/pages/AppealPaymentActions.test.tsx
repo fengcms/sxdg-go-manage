@@ -137,3 +137,34 @@ it("人工重试沿用原资金任务及来源版本，资金待核对时隐藏�
   );
   expect(screen.queryByRole("button", { name: "重试原赔付任务" })).toBeNull();
 });
+
+it("双方同意的大额任务由财务承接，核对资格未开放时只读", () => {
+  const onAction = vi.fn();
+  const payment = {
+    id: 21,
+    status: "pending_decision" as const,
+    amountCents: 2000,
+    proposedBy: 12,
+    seniorReview: true,
+  };
+  const view = render(
+    <AppealPaymentActions
+      row={{ ...row, payment, evidenceClosed: false }}
+      onAction={onAction}
+      onRefresh={() => {}}
+    />,
+  );
+  expect(screen.getByText("双方已确认原申请金额，等待财务决定及高级复核。")).toBeTruthy();
+  expect(screen.queryByRole("button")).toBeNull();
+  view.rerender(
+    <AppealPaymentActions row={{ ...row, payment }} onAction={onAction} onRefresh={() => {}} />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "提出正额赔付决定" }));
+  const spec = onAction.mock.calls[0][0] as ActionSpec;
+  expect(spec.path).toBe("provider-appeals/9/compensation");
+  expect(spec.build?.({ amount: "15.00", reason: "核对原协议" })).toEqual({
+    version: 3,
+    amountCents: 1500,
+    reason: "核对原协议",
+  });
+});
