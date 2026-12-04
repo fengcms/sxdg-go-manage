@@ -5,6 +5,7 @@ import { ActionDialog, type ActionSpec } from "../components/feedback/ActionDial
 import { Button, Card } from "../components/ui";
 import { dateText } from "../lib/utils";
 import { useAuth } from "../store/auth";
+import { OrderDeadlineReviews } from "./OrderDeadlineReviews";
 
 interface Evidence {
   id: number;
@@ -227,6 +228,7 @@ export default function ReworkReviews() {
         </Button>
       </div>
       {action && <ActionDialog spec={action} onClose={() => setAction(null)} />}
+      <OrderDeadlineReviews />
     </section>
   );
 }
