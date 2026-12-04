@@ -168,3 +168,36 @@ it("双方同意的大额任务由财务承接，核对资格未开放时只读"
     reason: "核对原协议",
   });
 });
+
+it("高级人员可退回待决定方案，不能直接批准，说明对双方公开", () => {
+  const onAction = vi.fn();
+  const payment = {
+    id: 21,
+    status: "pending_decision" as const,
+    amountCents: 50000,
+    proposedBy: 12,
+    seniorReview: true,
+  };
+  const view = render(
+    <AppealPaymentActions row={{ ...row, payment }} onAction={onAction} onRefresh={() => {}} />,
+  );
+  expect(screen.queryByRole("button", { name: "退回赔付方案" })).toBeNull();
+  identity.adminRole = "super_admin";
+  view.rerender(
+    <AppealPaymentActions row={{ ...row, payment }} onAction={onAction} onRefresh={() => {}} />,
+  );
+  expect(screen.queryByRole("button", { name: "复核通过赔付" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "退回赔付方案" }));
+  const spec = onAction.mock.calls[0][0] as ActionSpec;
+  expect(spec.path).toBe("provider-appeals/9/compensation/21/review");
+  expect(spec.body).toEqual({ version: 3, approve: false });
+  expect(spec.fields?.[0].label).toBe("退回说明（双方可见）");
+  view.rerender(
+    <AppealPaymentActions
+      row={{ ...row, payment, fundsNeedReview: true }}
+      onAction={onAction}
+      onRefresh={() => {}}
+    />,
+  );
+  expect(screen.queryByRole("button", { name: "退回赔付方案" })).toBeNull();
+});

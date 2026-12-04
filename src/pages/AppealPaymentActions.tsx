@@ -90,7 +90,14 @@ export function AppealPaymentActions({
                   path: adminPath(`provider-appeals/${row.id}/compensation/${payment.id}/review`),
                   method: "POST",
                   body: { version: row.version, approve },
-                  fields: [{ key: "reason", label: "复核依据", type: "textarea", required: true }],
+                  fields: [
+                    {
+                      key: "reason",
+                      label: approve ? "复核依据" : "退回说明（双方可见）",
+                      type: "textarea",
+                      required: true,
+                    },
+                  ],
                   after: onRefresh,
                 })
               }
@@ -101,10 +108,43 @@ export function AppealPaymentActions({
       </div>
     );
   }
-  const decisionInfo =
-    row.payment?.status === "pending_decision" ? (
+  const pendingDecision = row.payment?.status === "pending_decision" ? row.payment : undefined;
+  const decisionInfo = pendingDecision ? (
+    <div>
       <p>双方已确认原申请金额，等待财务决定及高级复核。</p>
-    ) : null;
+      {user?.adminRole === "super_admin" &&
+        !!user.id &&
+        user.id !== pendingDecision.proposedBy &&
+        !row.fundsNeedReview &&
+        row.evidenceClosed && (
+          <Button
+            variant="outline"
+            onClick={() =>
+              onAction({
+                title: "退回赔付方案",
+                description: `退回金额 ${money(pendingDecision.amountCents / 100)} 的资金方案后，原申述继续平台核对，来源资金保持冻结。`,
+                path: adminPath(
+                  `provider-appeals/${row.id}/compensation/${pendingDecision.id}/review`,
+                ),
+                method: "POST",
+                body: { version: row.version, approve: false },
+                fields: [
+                  {
+                    key: "reason",
+                    label: "退回说明（双方可见）",
+                    type: "textarea",
+                    required: true,
+                  },
+                ],
+                after: onRefresh,
+              })
+            }
+          >
+            退回赔付方案
+          </Button>
+        )}
+    </div>
+  ) : null;
   const limit = row.compensationLimitCents;
   if (
     !finance ||
