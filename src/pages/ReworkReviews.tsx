@@ -41,12 +41,17 @@ interface Review {
   evidenceSnapshot?: Snapshot;
   canFreezeEvidence: boolean;
   evidenceCount: number;
+  dataException?: boolean;
+  deadlineClaimedBy?: number;
+  seniorReview?: boolean;
 }
 
 const labels = {
   freeze_evidence: "冻结证据快照",
   approve: "支持继续补做",
   reject: "驳回补做申请",
+  claim_deadline: "领取时限核查",
+  restore_deadline: "复核并恢复时限",
 };
 
 function Attachments({ urls = [] }: { urls?: string[] }) {
@@ -119,12 +124,15 @@ export default function ReworkReviews() {
   const [action, setAction] = useState<ActionSpec | null>(null);
   const queue = useList<Review>("rework-reviews", { page, page_size: 20 });
   const role = useAuth((state) => state.user?.adminRole);
+  const userId = useAuth((state) => state.user?.id);
   const canDecide = role === "finance" || role === "super_admin";
   function decide(row: Review, decision: keyof typeof labels) {
     setAction({
       title: labels[decision],
       target: `案件 #${row.id} · 班次 #${row.orderSlotId}`,
-      description:
+      description: decision === "claim_deadline" || decision === "restore_deadline"
+        ? "核对同案平台介入记录。恢复时限后仍按原案件处理。"
+        :
         decision === "freeze_evidence"
           ? "冻结后的证据将用于本次裁定。"
           : `本次裁定依据证据版本 ${row.evidenceVersion}，仅处理补做流程。`,
@@ -169,7 +177,8 @@ export default function ReworkReviews() {
             补证截止 {dateText(row.evidenceDeadline)} · 已收 {row.evidenceCount} 条补证
           </p>
           <p>
-            {row.evidenceVersion
+            {row.dataException ? (row.deadlineClaimedBy ? "时限异常 · 已领取核查" : "时限异常 · 待领取核查")
+              : row.evidenceVersion
               ? `已冻结证据 · 版本 ${row.evidenceVersion}`
               : row.canFreezeEvidence
                 ? "补证已截止 · 待冻结证据"
@@ -177,6 +186,7 @@ export default function ReworkReviews() {
                   ? "等待补证"
                   : "缺少补证期限 · 待核查"}
           </p>
+          {row.seniorReview && <p>已升级人工处理，班次继续冻结</p>}
           <div className="actions">
             {row.evidenceSnapshot && (
               <Button
@@ -190,7 +200,11 @@ export default function ReworkReviews() {
             {canDecide && row.canFreezeEvidence && (
               <Button onClick={() => decide(row, "freeze_evidence")}>冻结证据快照</Button>
             )}
-            {canDecide && row.evidenceVersion && row.evidenceSnapshot && (
+            {canDecide && row.dataException && !row.deadlineClaimedBy &&
+              <Button onClick={() => decide(row, "claim_deadline")}>领取时限核查</Button>}
+            {canDecide && row.dataException && row.deadlineClaimedBy === userId &&
+              <Button onClick={() => decide(row, "restore_deadline")}>复核并恢复时限</Button>}
+            {canDecide && !row.dataException && row.evidenceVersion && row.evidenceSnapshot && (
               <>
                 <Button onClick={() => decide(row, "approve")}>支持继续补做</Button>
                 <Button variant="ghost" onClick={() => decide(row, "reject")}>
